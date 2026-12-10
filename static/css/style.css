@@ -1352,7 +1352,10 @@ body.room-page {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 8px 14px 8px;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 14px clamp(20px, 2.5vw, 40px);
   position: relative;
 }
 
@@ -1502,7 +1505,7 @@ body.room-page {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px;
+  padding: 14px 16px;
   margin-bottom: 0;
   overflow: hidden;
   border-radius: 12px;
