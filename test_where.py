@@ -123,6 +123,65 @@ class TestWhereAlgorithm(unittest.TestCase):
         result = where.rank_candidates(candidates, self.participants_2)
         self.assertEqual(result, [])  # 유효한 시간이 없으면 빈 리스트 반환
 
+    @patch("where.search_places")
+    @patch("where.rank_candidates")
+    @patch("where.find_candidate_stations")
+    @patch("where.find_nearest_station")
+    @patch("where.geocode")
+    def test_calculate_where_snaps_origins_to_nearest_stations(
+        self,
+        mock_geocode,
+        mock_nearest,
+        mock_find_candidates,
+        mock_rank,
+        mock_places,
+    ):
+        """
+        일반 장소(예: 북악산)를 입력해도 가장 가까운 지하철역 좌표를 기준점으로 삼아
+        다각형 탐색 및 순위 계산이 수행되는지 검증.
+        """
+        mock_geocode.side_effect = lambda text: (126.9760, 37.5950) if text == "북악산" else (127.0276, 37.4979)
+        mock_nearest.side_effect = lambda lng, lat: (
+            {"name": "경복궁역", "lng": 126.9735, "lat": 37.5757}
+            if lng < 127.0
+            else {"name": "강남역", "lng": 127.0276, "lat": 37.4979}
+        )
+        mock_find_candidates.return_value = (
+            [{"name": "충무로역", "lat": 37.5612, "lng": 126.9942}],
+            {"lat": 37.5368, "lng": 127.0005},
+        )
+        mock_rank.return_value = [
+            {
+                "rank": 1,
+                "name": "충무로역",
+                "lat": 37.5612,
+                "lng": 126.9942,
+                "times": {"민수": 15, "영희": 18},
+                "max_time": 18,
+                "diff": 3,
+                "total": 33,
+            }
+        ]
+        mock_places.return_value = []
+
+        room = {
+            "participants": {
+                "민수": {"name": "민수", "origin": "북악산"},
+                "영희": {"name": "영희", "origin": "강남역"},
+            }
+        }
+        res = where.calculate_where_to_meet(room, purpose="study")
+
+        self.assertTrue(res["success"])
+        # 다각형 생성에 전달된 좌표가 북악산(37.5950)이 아닌 경복궁역(37.5757) 좌표인지 검증
+        passed_points = mock_find_candidates.call_args[0][0]
+        self.assertEqual(passed_points, [(126.9735, 37.5757), (127.0276, 37.4979)])
+
+        # origins 결과 및 room 참여자 캐시에 nearest_station이 기록되는지 검증
+        self.assertEqual(res["origins"][0]["nearest_station"], "경복궁역")
+        self.assertEqual(room["participants"]["민수"]["nearest_station"], "경복궁역")
+        self.assertEqual(room["participants"]["민수"]["lat"], 37.5757)
+
 
 if __name__ == "__main__":
     unittest.main()
