@@ -5,21 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>{{ room.title }} - When2Meet & Where2Meet</title>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/pixel.css">
   {% if kakao_js_key %}
   <!-- Kakao Maps JavaScript SDK -->
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_js_key }}&autoload=false"></script>
   {% endif %}
 </head>
-<body class="room-page app-no-scroll">
+<body class="room-page app-no-scroll auth-locked">
+
+  <!-- 방 입장 전 ID / PW 인증 게이트 (재접속 시 항상 재입력 요구) -->
+  <div id="roomAuthOverlay" class="room-auth-overlay">
+    <div class="room-auth-card">
+      <div class="room-auth-brand">
+        <span class="brand-icon">W</span>
+        <div>
+          <h1 class="room-auth-title">모임 방 입장 인증</h1>
+          <p class="room-auth-room-name">{{ room.title }} <span class="room-id-badge">/meet/{{ room.id }}</span></p>
+        </div>
+      </div>
+
+      <p class="room-auth-desc">
+        이 방에 들어가려면 본인의 <strong>아이디(ID)</strong>와 <strong>비밀번호(PW)</strong>를 입력해주세요.<br>
+        보안을 위해 방에 재접속할 때마다 다시 인증해야 합니다.
+      </p>
+
+      <form id="roomAuthForm" class="room-auth-form" autocomplete="off">
+        <div class="form-group compact-group">
+          <label class="form-label" for="authUserIdInput">아이디 (ID / 이름)</label>
+          <input
+            type="text"
+            id="authUserIdInput"
+            class="form-control"
+            placeholder="사용할 아이디 또는 이름 입력"
+            maxlength="30"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="form-group compact-group">
+          <label class="form-label" for="authPasswordInput">비밀번호 (PW)</label>
+          <div class="auth-pw-wrap">
+            <input
+              type="password"
+              id="authPasswordInput"
+              class="form-control"
+              placeholder="비밀번호 입력 (신규 아이디는 4자 이상)"
+              required
+              autocomplete="new-password"
+            >
+            <button type="button" id="btnToggleAuthPw" class="auth-pw-toggle" title="비밀번호 보기/숨기기">보기</button>
+          </div>
+        </div>
+
+        <div id="authErrorBox" class="auth-error-box" style="display: none;"></div>
+
+        <button type="submit" id="btnRoomAuthSubmit" class="btn btn-primary auth-submit-btn">
+          확인하고 방 입장하기
+        </button>
+      </form>
+
+      <div class="room-auth-footer">
+        <span>처음 입장하는 아이디는 입력한 비밀번호로 안전하게 등록됩니다.</span>
+        <a href="/" class="auth-home-link">← 홈으로 돌아가기</a>
+      </div>
+    </div>
+  </div>
 
   <!-- 상단 네비게이션 & 탭 전환 -->
   <header class="navbar compact-nav">
     <div class="nav-brand">
       <a href="/" style="display: flex; align-items: center; gap: 8px;">
-        <div class="brand-icon">🤝</div>
+        <div class="brand-icon">W</div>
         <span>우리지금만나</span>
       </a>
-      <span class="nav-badge" id="currentModeBadge">📅 시간표 조율</span>
+      <span class="nav-badge" id="currentModeBadge">시간표 조율</span>
     </div>
 
     <!-- 상단 기능 전환 스위치 (When to Meet <-> Where to Meet) -->
@@ -27,14 +87,14 @@
       <div class="mode-switch-container" id="modeSwitchContainer">
         <div class="mode-switch-slider" id="modeSwitchSlider"></div>
         <button type="button" id="tabBtnWhen" class="mode-switch-btn active" data-mode="when" aria-pressed="true">
-          <span class="switch-icon">📅</span>
+          <span class="switch-icon"></span>
           <span class="switch-text-group">
             <span class="switch-main-label">When to Meet</span>
             <span class="switch-sub-label">시간표 조율</span>
           </span>
         </button>
         <button type="button" id="tabBtnWhere" class="mode-switch-btn" data-mode="where" aria-pressed="false">
-          <span class="switch-icon">📍</span>
+          <span class="switch-icon"></span>
           <span class="switch-text-group">
             <span class="switch-main-label">Where to Meet</span>
             <span class="switch-sub-label">장소 찾기</span>
@@ -45,8 +105,12 @@
 
     <!-- 공유 및 빠른 이동 영역 -->
     <div style="display: flex; gap: 8px; align-items: center;">
+      <span id="loggedInUserBadge" class="logged-in-user-badge" style="display: none;"></span>
+      <button type="button" id="btnRoomLogout" class="btn btn-outline btn-sm" style="display: none;" title="로그아웃 후 다시 로그인">
+        로그아웃
+      </button>
       <button id="btnShareModal" class="btn btn-primary btn-sm" style="background: #2563eb;">
-        🔗 모임 링크 공유
+        모임 링크 공유
       </button>
       <a href="/" class="btn btn-outline btn-sm">
         + 새 방
@@ -61,22 +125,22 @@
       <span class="room-id-badge">/meet/{{ room.id }}</span>
     </div>
     <div class="room-meta-chunk">
-      <span>📅 {{ room.dates[0] }} ~ {{ room.dates[-1] }} (총 {{ room.dates|length }}일)</span>
-      <span>⏰ {{ room.time_start }} ~ {{ room.time_end }}</span>
-      <span id="headerParticipantCount" class="meta-participants-badge">👥 참여자: 0명</span>
+      <span>{{ room.dates[0] }} ~ {{ room.dates[-1] }} (총 {{ room.dates|length }}일)</span>
+      <span>{{ room.time_start }} ~ {{ room.time_end }}</span>
+      <span id="headerParticipantCount" class="meta-participants-badge">참여자: 0명</span>
     </div>
   </div>
 
   <!-- 공유 링크 안내 모달/팝업 -->
   <div id="shareModal" class="card share-modal-popup" style="display: none;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-      <strong style="color: #1e3a8a; font-size: 0.95rem;">🌐 모임 참여 링크 공유</strong>
+      <strong style="color: #1e3a8a; font-size: 0.95rem;">모임 참여 링크 공유</strong>
       <button id="btnCloseShareModal" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: #64748b;">✕</button>
     </div>
-    
+
     <div style="margin-bottom: 8px;">
       <label style="font-size: 0.78rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">
-        🔗 친구들에게 보낼 주소
+        친구들에게 보낼 주소
       </label>
       <div style="display: flex; gap: 6px;">
         <input type="text" id="shareRoomUrlInput" class="form-control" readonly style="font-size: 0.8rem; padding: 6px 8px; background: #f8fafc; font-weight: 500;">
@@ -93,11 +157,11 @@
 
     <!-- 1. WHEN TO MEET 뷰 (일정 조율 전용 - 가리는 창 없이 한눈에 들어오는 시간표) -->
     <div id="whenTabContent" class="mode-content-view when-tab-wrapper active">
-      
-      <!-- TOP 3 최적 시간대 추천 배너 (컴팩트 슬림 스트립) -->
+
+      <!-- 최적 모임 시간 추천 배너 (컴팩트 슬림 스트립) -->
       <section class="top-recommendation-bar compact-rec-bar" id="topRecSection" style="display: none;">
         <div class="top-rec-header-slim">
-          <span class="top-rec-title-mini">✨ AI 최적 추천 TOP 3</span>
+          <span class="top-rec-title-mini">최적 모임 시간</span>
         </div>
         <div class="rec-cards-grid-slim" id="recCardsContainer">
           <!-- JS 렌더링 -->
@@ -107,31 +171,28 @@
       <!-- 모바일 전용 서브 탭 바 (내 일정 입력 vs 모임 종합 보기) -->
       <div class="mobile-subtab-bar" id="mobileWhenSubTabBar">
         <button type="button" class="mobile-subtab-btn active" id="btnSubtabMy" data-target="my">
-          <span class="subtab-icon">✍️</span> 내 일정 입력
+          <span class="subtab-icon"></span> 내 일정 입력
         </button>
         <button type="button" class="mobile-subtab-btn" id="btnSubtabGroup" data-target="group">
-          <span class="subtab-icon">👥</span> 모임 종합 보기
+          <span class="subtab-icon"></span> 모임 종합 보기
           <span class="mobile-subtab-badge" id="mobileGroupCountBadge">0명</span>
         </button>
       </div>
 
       <!-- 좌우 2열 메인 시간표 영역 -->
       <div class="when-grid-layout">
-        
+
         <!-- 좌측 패널: 내 시간표 패널 -->
         <div class="card schedule-panel-card left-panel" id="whenLeftPanel">
-          
+
           <!-- 패널 헤더: 타이틀 + 모드 툴바 -->
           <div class="panel-header compact-header">
             <h2 class="panel-title-compact">
-              <span>✍️ 내 가능 시간 입력</span>
+              <span>내 가능 시간 입력</span>
             </h2>
             <!-- 드래그 도구 툴바 -->
             <div class="drag-toolbar-compact">
-              <div class="mode-toggle-group">
-                <button type="button" id="modeAddBtn" class="mode-btn-compact active">🟩 가능</button>
-                <button type="button" id="modeRemoveBtn" class="mode-btn-compact">⬜ 지우기</button>
-              </div>
+              <span class="toggle-paint-hint">클릭·드래그로 선택/해제</span>
               <div style="display: flex; gap: 4px;">
                 <button type="button" id="btnSelectAll" class="btn btn-secondary btn-xs">전체</button>
                 <button type="button" id="btnClearAll" class="btn btn-secondary btn-xs">해제</button>
@@ -139,24 +200,23 @@
             </div>
           </div>
 
-          <!-- 닉네임 입력 바 -->
+          <!-- 로그인 사용자 아이디 표시 바 -->
           <div class="user-name-bar">
-            <span class="user-name-label">이름:</span>
-            <input 
-              type="text" 
-              id="userNameInput" 
-              class="form-control user-name-input" 
-              placeholder="내 이름 (닉네임) 입력" 
+            <span class="user-name-label">아이디:</span>
+            <input
+              type="text"
+              id="userNameInput"
+              class="form-control user-name-input user-name-readonly"
+              placeholder="로그인된 아이디"
+              readonly
               required
             >
-            <button type="button" id="btnLoadUser" class="btn btn-secondary btn-xs" style="white-space: nowrap;">
-              불러오기
-            </button>
+            <span class="user-self-lock-hint">본인 일정</span>
           </div>
 
           <!-- 모바일 전용 퀵 툴바 (오전/오후/저녁/전체 1초 선택) -->
           <div class="mobile-quick-toolbar" id="mobileQuickToolbar">
-            <span class="mobile-quick-title">⚡ 빠른 선택:</span>
+            <span class="mobile-quick-title">빠른 선택:</span>
             <div class="mobile-quick-btns">
               <button type="button" class="btn btn-secondary btn-xs" id="btnQuickMorning">오전</button>
               <button type="button" class="btn btn-secondary btn-xs" id="btnQuickAfternoon">오후</button>
@@ -168,13 +228,13 @@
 
           <!-- 모바일 터치 조작 모드 (스크롤 우선 vs 드래그 칠하기) -->
           <div class="mobile-touch-mode-bar" id="mobileTouchModeBar">
-            <span class="touch-mode-hint">💡 칸 탭: 선택/해제</span>
+            <span class="touch-mode-hint">칸 탭: 선택/해제</span>
             <div class="touch-mode-pill">
               <button type="button" class="touch-mode-item active" id="btnTouchScrollMode" data-touch-mode="scroll">
-                👆 탭/스크롤
+                탭/스크롤
               </button>
               <button type="button" class="touch-mode-item" id="btnTouchDragMode" data-touch-mode="drag">
-                ✏️ 드래그 칠하기
+                드래그 칠하기
               </button>
             </div>
           </div>
@@ -189,23 +249,23 @@
           <!-- 저장 버튼 -->
           <div class="schedule-panel-footer">
             <button type="button" id="btnSaveSchedule" class="btn btn-primary btn-block-compact">
-              💾 내 일정 저장하기
+              내 일정 저장하기
             </button>
           </div>
         </div>
 
         <!-- 우측 패널: 모임 종합 시간표 패널 -->
         <div class="card schedule-panel-card right-panel" id="whenRightPanel">
-          
+
           <!-- 패널 헤더: 타이틀 + 참여자 수 + 히트맵 범례 -->
           <div class="panel-header compact-header">
             <div style="display: flex; align-items: center; gap: 8px;">
               <h2 class="panel-title-compact">
-                <span>👥 모임 종합 시간표</span>
+                <span>모임 종합 시간표</span>
               </h2>
               <span id="groupParticipantBadge" class="nav-badge-compact">0명 참여</span>
             </div>
-            
+
             <!-- 히트맵 범례 (컴팩트) -->
             <div class="heat-legend-compact">
               <span>적음</span>
@@ -236,24 +296,24 @@
             </div>
             <div class="mti-body">
               <div class="mti-stat-row">
-                <span class="mti-badge avail-badge">🟢 가능 <strong id="mtiAvailCount">0</strong>명</span>
+                <span class="mti-badge avail-badge">가능 <strong id="mtiAvailCount">0</strong>명</span>
                 <span class="mti-users-text" id="mtiAvailUsers">-</span>
               </div>
               <div class="mti-stat-row">
-                <span class="mti-badge unavail-badge">🔴 불가 <strong id="mtiUnavailCount">0</strong>명</span>
+                <span class="mti-badge unavail-badge">불가 <strong id="mtiUnavailCount">0</strong>명</span>
                 <span class="mti-users-text" id="mtiUnavailUsers">-</span>
               </div>
             </div>
             <div class="mti-footer">
               <button type="button" class="btn btn-primary btn-xs" id="btnMtiGoMySchedule">
-                ✍️ 내 일정 입력하러 가기
+                내 일정 입력하러 가기
               </button>
             </div>
           </div>
 
           <!-- 하단 정보 영역: 호버 실시간 안내 + VIP 및 참여자 명단 -->
           <div class="group-panel-footer">
-            
+
             <!-- 마우스 호버 실시간 상세 안내 바 -->
             <div class="hover-info-strip" id="hoverInfoBox">
               <span class="hover-title-compact" id="hoverTimeTitle">시간표 위에 마우스를 올려보세요</span>
@@ -269,10 +329,10 @@
               </span>
             </div>
 
-            <!-- 필수 참석자(VIP) 선택 및 참여자 명단 인라인 통합 바 -->
+            <!-- 필수 인원 선택 및 참여자 명단 인라인 통합 바 -->
             <div class="participants-control-strip">
               <div class="vip-control-section">
-                <span class="vip-strip-label">⭐ VIP 지정:</span>
+                <span class="vip-strip-label">⭐ 필수 인원:</span>
                 <span id="requiredCountBadge" class="vip-count-tag" style="display: none;">0명 지정</span>
                 <div id="requiredParticipantsList" class="vip-chips-scroll">
                   <span style="color: #b45309; font-size: 0.75rem; opacity: 0.8;">참여자 등록 대기 중</span>
@@ -280,7 +340,7 @@
               </div>
 
               <div class="members-control-section">
-                <span class="members-strip-label">👥 명단:</span>
+                <span class="members-strip-label">명단:</span>
                 <div class="participant-chips-compact" id="participantChipsList">
                   <span style="color: var(--text-muted); font-size: 0.75rem;">등록 대기 중</span>
                 </div>
@@ -295,21 +355,21 @@
 
     <!-- 2. WHERE TO MEET 뷰 (장소 찾기 전용 - 완전 분리된 독립 화면) -->
     <div id="whereTabContent" class="mode-content-view where-tab-wrapper" style="display: none;">
-      
+
       <!-- 상단 컨트롤 배너 -->
       <div class="where-banner-compact">
         <div>
           <div class="where-banner-title">
-            <span>📍 Where to Meet (공평한 중간 장소 찾기)</span>
+            <span>Where to Meet (공평한 중간 장소 찾기)</span>
             <span class="tab-active-badge">동작 중</span>
           </div>
           <div class="where-banner-sub">
-            각자의 출발지와 모임 목적을 고려하여 모두의 대중교통 이동시간 차이가 가장 적은 최적의 중간 역과 장소를 추천합니다.
+            각자가 입력한 출발지(장소·주소·역)에서 가장 가까운 지하철역을 기준점으로 삼아, 모두의 대중교통 이동시간 차이가 가장 적은 최적의 중간 역과 장소를 추천합니다.
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
           <button type="button" class="btn btn-primary btn-sm" id="btnRunWhereCalc" style="background: #2563eb; font-weight: 700;">
-            ⚡ 최적 중간 지점 계산하기
+            최적 중간 지점 계산하기
           </button>
         </div>
       </div>
@@ -320,10 +380,10 @@
       <!-- 모바일 Where 전용 서브 탭 바 -->
       <div class="mobile-subtab-bar" id="mobileWhereSubTabBar">
         <button type="button" class="mobile-subtab-btn active" id="btnWhereSubInput" data-target="inputs">
-          ⚙️ 1. 목적 & 출발지 설정
+          1. 목적 & 출발지 설정
         </button>
         <button type="button" class="mobile-subtab-btn" id="btnWhereSubResult" data-target="results">
-          🗺️ 2. 추천 결과 & 지도
+          2. 추천 결과 & 지도
         </button>
       </div>
 
@@ -335,22 +395,22 @@
           </h3>
           <div class="purpose-grid">
             <div class="purpose-card selected" data-purpose="study">
-              <div class="purpose-icon">📚</div>
+              <div class="purpose-icon">STUDY</div>
               <div class="purpose-name">스터디/회의</div>
               <div class="purpose-desc">스터디카페, 스터디룸</div>
             </div>
             <div class="purpose-card" data-purpose="cafe">
-              <div class="purpose-icon">☕</div>
+              <div class="purpose-icon">CAFE</div>
               <div class="purpose-name">카페/카공</div>
               <div class="purpose-desc">대화형 카페, 베이커리</div>
             </div>
             <div class="purpose-card" data-purpose="dinner">
-              <div class="purpose-icon">🍽️</div>
+              <div class="purpose-icon">DINE</div>
               <div class="purpose-name">식사/회식</div>
               <div class="purpose-desc">예약 가능 맛집, 식당</div>
             </div>
             <div class="purpose-card" data-purpose="drink">
-              <div class="purpose-icon">🍻</div>
+              <div class="purpose-icon">PUB</div>
               <div class="purpose-name">뒤풀이/주점</div>
               <div class="purpose-desc">분위기 좋은 주점, 펍</div>
             </div>
@@ -360,22 +420,10 @@
             <h3 class="where-section-title" style="margin-bottom: 0;">
               2. 팀원별 출발지 설정
             </h3>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">* 입력 후 엔터 시 자동 저장</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">* 본인 출발지만 입력·수정 가능 (엔터 시 저장)</span>
           </div>
           <div id="whereOriginInputsList" class="origin-inputs-container">
             <!-- JS 동적 렌더링 -->
-          </div>
-          <div class="add-where-participant-box" style="margin-top: 8px; display: flex; gap: 6px;">
-            <input 
-              type="text" 
-              id="inputNewParticipantName" 
-              class="form-control" 
-              placeholder="새 팀원 이름 직접 추가" 
-              style="font-size: 0.8rem; padding: 5px 8px;"
-            >
-            <button type="button" id="btnAddWhereParticipant" class="btn btn-secondary btn-xs" style="white-space: nowrap;">
-              + 팀원 추가
-            </button>
           </div>
 
           <!-- 추천 역 순위 카드 목록 -->
@@ -385,7 +433,7 @@
             </h3>
             <div id="whereCandidatesList" class="where-candidates-container">
               <div class="where-empty-notice">
-                출발지를 2명 이상 입력하고 상단의 <strong>[⚡ 최적 중간 지점 계산하기]</strong> 버튼을 눌러주세요.
+                출발지를 2명 이상 입력하고 상단의 <strong>[최적 중간 지점 계산하기]</strong> 버튼을 눌러주세요.
               </div>
             </div>
           </div>
@@ -395,7 +443,7 @@
         <div class="card where-main-card" id="whereRightPanel" style="margin-bottom: 0; padding: 14px; overflow-y: auto;">
           <div class="panel-header compact-header" style="margin-bottom: 8px;">
             <h3 class="panel-title-compact">
-              <span>🗺️ 대중교통 중간 지점 지도</span>
+              <span>대중교통 중간 지점 지도</span>
             </h3>
             <span id="whereCalcStatusText" style="font-size: 0.75rem; color: #2563eb; font-weight: 600;">
               대기 중
@@ -414,7 +462,7 @@
           <div class="transit-fairness-box" style="margin-top: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <span style="font-weight: 700; font-size: 0.84rem; color: #111827;">
-                ⚖️ 참여자별 대중교통 소요 시간 (<span id="whereSelectedStationName" style="color: #2563eb;">-</span> 기준)
+                참여자별 대중교통 소요 시간 (<span id="whereSelectedStationName" style="color: #2563eb;">-</span> 기준)
               </span>
               <span id="whereDiffBadge" class="transit-diff-badge" style="display: none;">
                 편차 0분
@@ -431,7 +479,7 @@
           <div style="margin-top: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
               <div style="font-size: 0.84rem; font-weight: 700; color: #111827;">
-                📍 <span id="wherePlaceStationTitle">추천 역</span> 인근 목적별 추천 장소 TOP 3
+                <span id="wherePlaceStationTitle">추천 역</span> 인근 목적별 추천 장소 TOP 3
               </div>
               <span style="font-size: 0.7rem; color: #64748b;">(영업시간은 카카오맵 링크에서 확인)</span>
             </div>

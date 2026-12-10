@@ -1449,6 +1449,45 @@ body.room-page {
   border-radius: 4px;
 }
 
+.rec-card-compact.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.rec-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  margin-left: 2px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: all 0.15s ease;
+}
+
+.rec-like-btn:hover {
+  border-color: #fca5a5;
+  background: #fff1f2;
+}
+
+.rec-like-btn.liked {
+  color: #e11d48;
+  border-color: #fda4af;
+  background: #fff1f2;
+}
+
+.rec-like-btn .rec-like-icon {
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
 /* 2열 시간표 그리드 (No-Scroll) */
 .when-grid-layout {
   flex: 1;
@@ -2338,13 +2377,18 @@ body.room-page {
     flex: 0 0 auto !important;
     scroll-snap-align: start !important;
     min-width: 200px !important;
-    max-width: 240px !important;
+    max-width: 280px !important;
     padding: 6px 10px !important;
     background: #ffffff !important;
     border: 1px solid #bfdbfe !important;
     border-radius: 8px !important;
     box-shadow: 0 1px 3px rgba(37,99,235,0.08) !important;
     cursor: pointer !important;
+  }
+
+  /* 하트 버튼이 카드 폭 때문에 잘리지 않도록 고정 크기 유지 */
+  .rec-like-btn {
+    flex-shrink: 0 !important;
   }
 
   .rec-card-compact:active {
@@ -2841,5 +2885,274 @@ body.room-page {
     border-radius: 10px !important;
     box-shadow: 0 4px 14px rgba(37,99,235,0.35) !important;
     margin-top: 6px !important;
+  }
+}
+
+/* =====================================================================
+   방 입장 인증 게이트 & 본인 전용 입력 보안 UI
+   ===================================================================== */
+body.auth-locked header,
+body.auth-locked .room-compact-bar,
+body.auth-locked .room-main-viewport,
+body.auth-locked .share-modal-popup {
+  display: none !important;
+}
+
+.room-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  overflow-y: auto;
+}
+
+.room-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  padding: 24px 22px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+}
+
+.room-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.room-auth-brand .brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.room-auth-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px;
+}
+
+.room-auth-room-name {
+  font-size: 0.84rem;
+  color: #475569;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.room-auth-desc {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 16px;
+}
+
+.room-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-pw-wrap .form-control {
+  padding-right: 40px;
+}
+
+.auth-pw-toggle {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px;
+  opacity: 0.7;
+}
+
+.auth-pw-toggle:hover {
+  opacity: 1;
+}
+
+.auth-error-box {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  height: 44px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 10px;
+  margin-top: 2px;
+}
+
+.room-auth-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.auth-home-link {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.auth-home-link:hover {
+  text-decoration: underline;
+}
+
+.logged-in-user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toggle-paint-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.user-name-readonly {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  cursor: default;
+}
+
+.user-self-lock-hint {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#myScheduleTable {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.origin-input-row.is-self .origin-user-name {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.origin-input-row.is-self .origin-field-input {
+  border-color: #93c5fd;
+  background: #ffffff;
+}
+
+.origin-input-row.is-locked .origin-field-input {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+.origin-lock-badge {
+  font-size: 0.68rem;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.origin-self-badge {
+  font-size: 0.68rem;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.origin-input-row {
+  flex-wrap: wrap;
+}
+
+.origin-field-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.origin-nearest-hint {
+  flex-basis: 100%;
+  padding-left: 85px;
+  margin-top: -6px;
+  font-size: 0.71rem;
+  color: #0369a1;
+}
+
+/* 다른 팀원이 출발지를 변경하면 행을 잠깐 강조해 실시간 반영을 알린다. */
+.origin-input-row.origin-row-updated .origin-field-input {
+  animation: originSyncPulse 1.6s ease;
+}
+
+@keyframes originSyncPulse {
+  0% {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+    border-color: #34d399;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    border-color: #e2e8f0;
   }
 }
