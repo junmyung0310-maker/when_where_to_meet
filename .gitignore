@@ -2,4 +2,9 @@
 venv/
 __pycache__/
 .env
+data/rooms.json
+data/rooms.json.tmp
+data/rooms.json.corrupt-*
 data/where_cache.json
+data/where_cache.json.tmp
+data/.auth_secret

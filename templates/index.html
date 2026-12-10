@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>When2Meet & Where2Meet - 약속 시간 및 장소 조율</title>
   <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/pixel.css">
 </head>
 <body class="index-page">
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="navbar compact-nav">
     <div class="nav-brand">
-      <div class="brand-icon">🤝</div>
+      <div class="brand-icon">W</div>
       <span>우리지금만나</span>
       <span class="nav-badge">When & Where</span>
     </div>
     <div class="network-share-pill" id="indexSharePill">
-      🌐 서비스 주소: <strong id="indexShareUrlText" style="color: var(--primary-dark);">http://{{ local_ip }}:8000</strong>
+      서비스 주소: <strong id="indexShareUrlText" style="color: var(--primary-dark);">http://{{ local_ip }}:8000</strong>
     </div>
   </header>
 
@@ -76,13 +77,13 @@
           </div>
 
           <button type="submit" class="btn btn-primary create-room-submit-btn">
-            모임 방 생성하고 링크 받기 🚀
+            모임 방 생성하고 링크 받기
           </button>
 
           <!-- 최근 참여한 모임 방 (컴팩트 인라인) -->
           <div id="recentRoomsSection" class="recent-rooms-box" style="display: none;">
             <div class="recent-header">
-              <span>🕒 최근 참여한 모임 방</span>
+              <span>최근 참여한 모임 방</span>
             </div>
             <div id="recentRoomsList" class="recent-rooms-chips"></div>
           </div>
@@ -111,7 +112,7 @@
           </div>
 
           <div class="date-selection-tip">
-            💡 여러 날짜를 클릭하여 추가하거나 제외할 수 있습니다.
+            여러 날짜를 클릭하여 추가하거나 제외할 수 있습니다.
           </div>
         </div>
 
@@ -312,6 +313,16 @@
       }
     });
 
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
     function saveRecentRoom(id, title) {
       let recent = JSON.parse(localStorage.getItem('recent_rooms') || '[]');
       recent = recent.filter(r => r.id !== id);
@@ -327,9 +338,9 @@
         const list = document.getElementById('recentRoomsList');
         sec.style.display = 'block';
         list.innerHTML = recent.map(r => `
-          <a href="/meet/${r.id}" class="recent-room-chip">
-            <span class="chip-title">${r.title}</span>
-            <span class="chip-date">${r.time} &rarr;</span>
+          <a href="/meet/${encodeURIComponent(r.id)}" class="recent-room-chip">
+            <span class="chip-title">${escapeHtml(r.title)}</span>
+            <span class="chip-date">${escapeHtml(r.time)} &rarr;</span>
           </a>
         `).join('');
       }

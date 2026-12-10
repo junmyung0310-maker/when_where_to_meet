@@ -2,6 +2,7 @@ import os
 import json
 import math
 import re
+import threading
 from typing import Dict, List, Optional, Tuple, Any
 import requests
 from dotenv import load_dotenv
@@ -16,22 +17,28 @@ ODSAY_API_KEY = os.getenv("ODSAY_API_KEY", "").strip()
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 CACHE_FILE = os.path.join(DATA_DIR, "where_cache.json")
+_cache_lock = threading.RLock()
 
 
 def _load_cache() -> Dict[str, Any]:
     if not os.path.exists(CACHE_FILE):
         return {}
     try:
-        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+        with _cache_lock, open(CACHE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
 
 
 def _save_cache(cache: Dict[str, Any]) -> None:
+    # 원자적 쓰기로 동시 계산 중 캐시 파일 손상 방지
     try:
-        with open(CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(cache, f, ensure_ascii=False, indent=2)
+        with _cache_lock:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            tmp_file = f"{CACHE_FILE}.tmp"
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                json.dump(cache, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_file, CACHE_FILE)
     except Exception:
         pass
 
@@ -101,6 +108,44 @@ def clean_subway_name(name: str) -> str:
         base = name.split("역")[0].strip() + "역"
         return base
     return cleaned if cleaned else name
+
+
+def find_nearest_station(lng: float, lat: float) -> Optional[Dict[str, Any]]:
+    """
+    주어진 좌표 (lng, lat)에서 가장 가까운 지하철역(SW8)을 찾아
+    {"name": 역이름, "lng": 경도, "lat": 위도} 반환. 없으면 None.
+    """
+    if not KAKAO_REST_KEY:
+        return None
+
+    headers = {"Authorization": f"KakaoAK {KAKAO_REST_KEY}"}
+    url = "https://dapi.kakao.com/v2/local/search/category.json"
+
+    for radius in [3000, 6000, 12000, 20000]:
+        try:
+            params = {
+                "category_group_code": "SW8",
+                "x": lng,
+                "y": lat,
+                "radius": radius,
+                "size": 1,
+                "sort": "distance",
+            }
+            res = requests.get(url, headers=headers, params=params, timeout=5)
+            if res.status_code != 200:
+                continue
+            docs = res.json().get("documents", [])
+            if docs:
+                doc = docs[0]
+                return {
+                    "name": clean_subway_name(doc.get("place_name", "")),
+                    "lng": float(doc["x"]),
+                    "lat": float(doc["y"]),
+                }
+        except Exception:
+            continue
+
+    return None
 
 
 def find_candidate_stations(points: List[Tuple[float, float]]) -> Tuple[List[Dict[str, Any]], Optional[Dict[str, float]]]:
@@ -455,7 +500,7 @@ def calculate_where_to_meet(room: Dict[str, Any], purpose: str = "study") -> Dic
     origins_result = []
     valid_participants = []
 
-    # 1. 참여자별 출발지 좌표화
+    # 1. 참여자별 출발지 좌표화 및 가장 가까운 지하철역 기준점 매핑
     for name, p in participants_data.items():
         origin_input = p.get("origin", "").strip()
         if not origin_input:
@@ -463,19 +508,34 @@ def calculate_where_to_meet(room: Dict[str, Any], purpose: str = "study") -> Dic
 
         lat = p.get("lat")
         lng = p.get("lng")
+        nearest_station = p.get("nearest_station")
 
-        # 기존 저장된 좌표가 없으면 geocode 수행
-        if lat is None or lng is None:
+        # 기존 저장된 기준 역 좌표가 없으면 geocode 후 가장 가까운 지하철역 탐색
+        if lat is None or lng is None or nearest_station is None:
             coords = geocode(origin_input)
             if coords:
-                lng, lat = coords
-                # room 참여자 정보에 좌표 저장
+                raw_lng, raw_lat = coords
+                nearest = find_nearest_station(raw_lng, raw_lat)
+                if nearest:
+                    lat = nearest["lat"]
+                    lng = nearest["lng"]
+                    nearest_station = nearest["name"]
+                else:
+                    lat = raw_lat
+                    lng = raw_lng
+                    nearest_station = ""
+                    warnings.append(
+                        f"'{name}'님의 출발지 '{origin_input}' 반경 20km 내에서 지하철역을 찾지 못해 입력 좌표를 그대로 사용합니다."
+                    )
+                # room 참여자 정보에 기준 역 좌표 및 역명 저장
                 p["lat"] = lat
                 p["lng"] = lng
+                p["nearest_station"] = nearest_station
             else:
                 origins_result.append({
                     "name": name,
                     "input": origin_input,
+                    "nearest_station": "",
                     "lat": None,
                     "lng": None,
                     "found": False
@@ -486,6 +546,7 @@ def calculate_where_to_meet(room: Dict[str, Any], purpose: str = "study") -> Dic
         origins_result.append({
             "name": name,
             "input": origin_input,
+            "nearest_station": nearest_station,
             "lat": lat,
             "lng": lng,
             "found": True
@@ -493,7 +554,8 @@ def calculate_where_to_meet(room: Dict[str, Any], purpose: str = "study") -> Dic
         valid_participants.append({
             "name": name,
             "lat": lat,
-            "lng": lng
+            "lng": lng,
+            "nearest_station": nearest_station
         })
 
     # 유효 출발지 인원 검사 (2명 미만인 경우)
