@@ -2889,6 +2889,326 @@ body.room-page {
     box-shadow: 0 4px 14px rgba(37,99,235,0.35) !important;
     margin-top: 6px !important;
   }
+
+  /* 10. 모바일 줄바꿈 및 좁은 칸 텍스트 깨짐 방지 보정 */
+  .nav-brand span {
+    white-space: nowrap !important;
+  }
+
+  .nav-actions-group {
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+  }
+
+  .compact-nav .btn-sm {
+    white-space: nowrap !important;
+    padding: 4px 8px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .logged-in-user-badge {
+    max-width: 110px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 0.72rem !important;
+    padding: 2px 7px !important;
+  }
+
+  .room-title-chunk {
+    gap: 8px !important;
+  }
+
+  .room-title-text {
+    max-width: 60% !important;
+  }
+
+  .room-id-badge {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    max-width: 38% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .room-meta-chunk > span {
+    white-space: nowrap !important;
+  }
+
+  .mode-switch-btn .switch-main-label {
+    white-space: nowrap !important;
+  }
+
+  .mobile-subtab-btn {
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    min-height: 36px !important;
+    height: auto !important;
+    padding: 5px 6px !important;
+    font-size: 0.74rem !important;
+    gap: 4px !important;
+  }
+
+  .mobile-subtab-badge {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    font-size: 0.66rem !important;
+    padding: 1px 5px !important;
+  }
+
+  .panel-header.compact-header {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .panel-title-compact,
+  .nav-badge-compact,
+  .heat-legend-compact,
+  .drag-toolbar-compact .btn {
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+  }
+
+  .heat-legend-compact {
+    flex-shrink: 0 !important;
+  }
+
+  .toggle-paint-hint {
+    display: none !important;
+  }
+
+  .user-name-input {
+    min-width: 0 !important;
+  }
+
+  .user-self-lock-hint {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mobile-quick-btns {
+    flex-shrink: 0 !important;
+  }
+
+  .mobile-touch-mode-bar {
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .touch-mode-hint {
+    white-space: nowrap !important;
+    font-size: 0.68rem !important;
+  }
+
+  .touch-mode-pill {
+    flex-shrink: 0 !important;
+  }
+
+  .touch-mode-item {
+    white-space: nowrap !important;
+    font-size: 0.69rem !important;
+    padding: 2px 7px !important;
+  }
+
+  .schedule-table thead th {
+    white-space: nowrap !important;
+  }
+
+  .hover-info-strip {
+    height: auto !important;
+    min-height: 28px !important;
+  }
+
+  .participants-control-strip {
+    height: auto !important;
+    min-height: 34px !important;
+    padding: 5px 8px !important;
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+  }
+
+  .vip-control-section,
+  .members-control-section {
+    max-width: 100% !important;
+  }
+
+  .vip-count-tag,
+  #requiredParticipantsList label,
+  .p-chip.compact {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .where-banner-title {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    word-break: keep-all !important;
+  }
+
+  .where-banner-sub {
+    word-break: keep-all !important;
+  }
+
+  .tab-active-badge {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .where-section-header-row {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+
+  .where-section-header-row > span,
+  .where-section-header-row > div {
+    word-break: keep-all !important;
+  }
+
+  .purpose-name,
+  .purpose-desc {
+    word-break: keep-all !important;
+  }
+
+  .origin-user-name {
+    width: auto !important;
+    max-width: 92px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .origin-nearest-hint {
+    padding-left: 0 !important;
+    margin-top: 0 !important;
+    word-break: keep-all !important;
+  }
+
+  .cand-rank-badge,
+  .cand-max-time {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .cand-station-name {
+    word-break: keep-all !important;
+  }
+
+  .cand-metrics-row {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+    word-break: keep-all !important;
+  }
+
+  .transit-diff-badge {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .place-card-header {
+    gap: 8px !important;
+  }
+
+  .place-rank-num,
+  .place-distance,
+  .place-link-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .place-name,
+  .place-address {
+    word-break: keep-all !important;
+  }
+
+  .place-footer {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+
+  .dates-panel-header {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .selected-dates-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .url-prefix {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .date-pick-btn {
+    white-space: nowrap !important;
+    font-size: 0.72rem !important;
+    padding: 6px 1px !important;
+  }
+
+  .date-pick-btn .day-name {
+    font-size: 0.64rem !important;
+  }
+
+  .index-main-title,
+  .index-main-desc,
+  .form-label,
+  .date-selection-tip,
+  .room-auth-desc,
+  .room-auth-footer {
+    word-break: keep-all !important;
+  }
+
+  .recent-room-chip {
+    max-width: 100% !important;
+  }
+
+  .chip-title {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .chip-date {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .share-modal-popup {
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .room-auth-card {
+    padding: 18px 16px !important;
+  }
+
+  .auth-pw-wrap .form-control {
+    padding-right: 58px !important;
+  }
+
+  .auth-pw-toggle {
+    white-space: nowrap !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .mobile-subtab-btn {
+    font-size: 0.69rem !important;
+    padding: 5px 4px !important;
+    gap: 3px !important;
+  }
+
+  .compact-nav .btn-sm {
+    font-size: 0.7rem !important;
+    padding: 4px 6px !important;
+  }
+
+  .touch-mode-item {
+    font-size: 0.66rem !important;
+    padding: 2px 6px !important;
+  }
 }
 
 /* =====================================================================

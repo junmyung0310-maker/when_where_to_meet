@@ -4,42 +4,44 @@
 
 ---
 
-## 🌐 접속 주소 및 네트워크 공유 안내
+## 🌐 서비스 접속 주소 및 호스팅 방식
 
-서버를 구동하면 `0.0.0.0:8000`으로 바인딩되어 **내 컴퓨터뿐만 아니라 같은 와이파이/네트워크에 있는 다른 컴퓨터, 노트북, 스마트폰**에서도 바로 접속할 수 있습니다.
+### 1. 배포 서비스 접속 주소
+- **웹 서비스 주소**: https://when-where-to-meet.onrender.com
+- **직관적인 모임 주소 형식**:
+  - 생성 시 원하는 링크 입력 가능: `https://when-where-to-meet.onrender.com/meet/capstone-team`
+  - 자동 생성 시: `https://when-where-to-meet.onrender.com/meet/meet-a1b2c3`
+  - *(기존 `/room/...` 경로로 접속해도 자동으로 `/meet/...`으로 안전하게 리다이렉트됩니다)*
 
-### 1. 접속 주소 형식
-- **내 컴퓨터 접속**: `http://localhost:8000`
-- **다른 사람 컴퓨터/스마트폰 접속**: `http://<내-로컬-IP>:8000` (예: `http://10.221.142.35:8000`)
-- **직관적인 모임 주소**:
-  - 생성 시 원하는 링크 입력 가능: `http://<IP>:8000/meet/capstone-team`
-  - 자동 생성 시: `http://<IP>:8000/meet/meet-a1b2c3`
-  - *(기존 `/room/...`으로 접속해도 자동으로 `/meet/...`으로 안전하게 연결됩니다)*
-
-### 2. 서버 실행 방법
-프로젝트 디렉터리(`C:\programming\when_where_to_meet`)에서 아래 명령어를 실행합니다:
-
-```bash
-python main.py
-# 또는 uv 사용 시
-uv run main.py
-```
+### 2. 호스팅 방식 (Render Web Service + MongoDB Atlas)
+- **웹 애플리케이션 배포 (Render)**:
+  - Python `3.12`(`.python-version`) 및 FastAPI(`main.py`의 `app`) 기반 웹 애플리케이션을 **Render Web Service**로 호스팅합니다.
+  - 패키지 목록은 `uv`(`pyproject.toml`, `uv.lock`)에서 내보낸 `requirements.txt`를 사용하여 Render 빌드 단계에서 설치하며, Uvicorn ASGI 서버로 애플리케이션을 구동합니다.
+- **영구 데이터 저장소 (MongoDB Atlas 연동)**:
+  - Render 무료 웹 서비스 인스턴스는 재배포·슬립 해제 시 컨테이너 파일시스템이 초기화되므로, `storage.py`에서 `MONGODB_URI` 환경 변수가 설정된 경우 `pymongo`를 통해 **MongoDB Atlas**(`ww2meet` 데이터베이스, `rooms` 컬렉션)에 모임·일정·인증·중간 장소 추천 데이터를 영구 저장합니다.
+- **동적 도메인 공유 링크**:
+  - `templates/index.html` 및 `static/js/app.js`에서 `window.location.origin`을 참조하여 실제 호스팅 도메인(`https://when-where-to-meet.onrender.com`) 기준의 참여 링크를 자동으로 생성·복사합니다.
+- **환경 변수 기반 인증 및 API 연동**:
+  - Render 대시보드의 Environment Variables로 `KAKAO_REST_KEY`, `KAKAO_JS_KEY`, `ODSAY_API_KEY`, `MONGODB_URI`, `AUTH_SECRET_KEY`를 주입하여 운영합니다.
+  - 방 입장 인증 토큰(HMAC-SHA256 서명)에는 `AUTH_SECRET_KEY`를 사용하여, 서버 재시작 이후에도 발급된 토큰 서명을 일관되게 검증할 수 있습니다.
 
 ---
 
-## 🔑 환경 변수(.env) 및 API 설정 가이드
+## 🔑 Render 환경 변수 및 API 설정
 
-Where to Meet(공평한 중간 장소 추천) 기능을 원활히 사용하기 위해 프로젝트 루트에 `.env` 파일을 생성하고 아래 형식으로 API 키를 입력합니다.
+Where to Meet(공평한 중간 장소 추천)과 데이터 영구 저장, 방 인증 기능을 사용하기 위해 Render 서비스의 **Environment Variables**에 아래 항목을 등록합니다.
 
-### 1. `.env` 파일 작성 예시
+### 1. Render 환경 변수 목록
 ```env
 KAKAO_REST_KEY=카카오_REST_API_키
 KAKAO_JS_KEY=카카오_JavaScript_키
 ODSAY_API_KEY=ODsay_API_키
+MONGODB_URI=MongoDB_Atlas_연결_문자열
+AUTH_SECRET_KEY=인증_토큰_서명용_시크릿_키
 ```
 
 > [!NOTE]
-> `.env` 파일이 없거나 키가 비어 있어도 서버는 정상 구동되며, Where 탭에 "API 키가 설정되지 않았습니다" 안내 배너가 표시됩니다.
+> `KAKAO_REST_KEY`, `KAKAO_JS_KEY`, `ODSAY_API_KEY`가 비어 있어도 서버는 정상 구동되며, Where 탭에 "API 키가 설정되지 않았습니다" 안내 배너가 표시됩니다.
 
 ### 2. Kakao Developers 필수 설정
 1. [Kakao Developers](https://developers.kakao.com/)에서 애플리케이션 생성 후 앱 키 확인:
@@ -49,16 +51,14 @@ ODSAY_API_KEY=ODsay_API_키
    - 좌측 메뉴 **[카카오맵]** → **[사용 설정]** 토글을 **ON**으로 활성화해야 지도와 검색 API가 정상 작동합니다.
    - *(무료 사용량은 계정에서 처음 카카오맵을 켠 앱 하나에만 제공되므로 팀 공용 앱 1개를 사용하는 것을 권장합니다.)*
 3. **Web 플랫폼 사이트 도메인 등록 (필수)**:
-   - 좌측 메뉴 **[플랫폼]** → **[Web]**에 아래 주소들을 등록합니다:
+   - 좌측 메뉴 **[플랫폼]** → **[Web]**에 배포 도메인을 등록합니다:
      ```text
-     http://localhost:8000
-     http://127.0.0.1:8000
-     http://10.221.142.35:8000   (시연할 컴퓨터의 로컬 네트워크 IP)
+     https://when-where-to-meet.onrender.com
      ```
 
 ### 3. ODsay LAB (대중교통 길찾기 API) 설정
 1. [ODsay LAB](https://lab.odsay.com/)에서 개발자 회원가입 및 API 키 발급 → `ODSAY_API_KEY`에 등록.
-2. 키 설정에 서버 IP나 주소를 등록하는 항목이 있을 경우 등록. 와이파이나 네트워크가 바뀌어 IP가 달라지면 인증 오류가 발생할 수 있습니다.
+2. 키 설정에 허용 도메인 또는 서버 주소를 등록하는 항목이 있을 경우 배포 서비스 도메인(`when-where-to-meet.onrender.com`) 기준 설정을 확인합니다.
 
 ---
 
@@ -85,7 +85,7 @@ ODSAY_API_KEY=ODsay_API_키
   - **3순위**: 총 소요 시간 합계(`total`)가 가장 작은 역.
 - **대중교통 이동 시간 계산 및 캐시**:
   - ODsay `searchPubTransPathT` API 연동. 근거리(700m 이내)는 도보(약 70m/분)로 자동 처리.
-  - `(출발 좌표 -> 도착 역)` 이동 시간을 `data/where_cache.json`에 영구 캐싱하여 API 호출 수 최소화.
+  - `(출발 좌표 -> 도착 역)` 이동 시간을 캐시(`where_cache.json`)하여 반복 API 호출 수 최소화.
 - **모임 목적별 추천 장소 TOP 3**:
   - 선택된 역 주변에서 스터디/회의(`study`), 카페/카공(`cafe`), 식사/회식(`dinner`), 뒤풀이/주점(`drink`) 목적에 맞춰 카카오 로컬 API로 거리순 상위 3곳 및 카카오맵 바로가기 링크 제공.
 - **카카오 지도 시각화**:
@@ -96,21 +96,24 @@ ODSAY_API_KEY=ODsay_API_키
 ## 📂 파일 구조 및 주요 함수 설명
 
 ```
-C:\programming\when_where_to_meet/
-├── main.py                     # FastAPI 서버 라우터 및 REST API 엔드포인트
+when_where_to_meet/
+├── main.py                     # FastAPI 서버 라우터, 방 인증 토큰 및 REST API 엔드포인트
 ├── where.py                    # Where to Meet 핵심 알고리즘 및 외부 API 연동 모듈
-├── storage.py                  # 방/시간표/출발지/계산 결과 영구 저장 및 TOP 3 추천 알고리즘
+├── storage.py                  # MongoDB Atlas(및 JSON 폴백) 저장소 및 TOP 3 추천 알고리즘
+├── requirements.txt            # Render 배포용 Python 의존성 목록 (uv export)
+├── pyproject.toml              # uv 프로젝트 및 의존성 설정
+├── uv.lock                     # uv 패키지 락 파일
+├── .python-version             # Python 런타임 버전 지정 (3.12)
 ├── test_where.py               # Where to Meet 공평성 랭킹 알고리즘 단위 테스트 (Mock 기반)
-├── test_app.py                 # URL 및 필수 참석자 동적 흐름 통합 테스트
-├── data/
-│   ├── rooms.json              # 모임 및 일정 데이터 영구 저장 파일
-│   └── where_cache.json        # 대중교통 이동 시간 로컬 캐시 파일
+├── test_app.py                 # URL, 방 인증 및 필수 참석자 동적 흐름 통합 테스트
 ├── templates/
 │   ├── index.html              # 방 생성 홈 화면
 │   └── room.html               # When & Where 탭 및 카카오 지도 화면
 └── static/
     ├── css/
-    │   └── style.css           # 모던 & 반응형 디자인 스타일시트
+    │   ├── style.css           # 모던 & 반응형 디자인 스타일시트
+    │   └── pixel.css           # 픽셀 테마 스타일 레이어
+    ├── fonts/                  # Galmuri 픽셀 폰트 및 라이선스
     └── js/
         └── app.js              # 프론트엔드 전체 인터랙션 및 지도/차트 렌더링
 ```
